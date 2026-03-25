@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Omi Live Translator 🇫🇷↔🇬🇧</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242736;
+    --border: #2e3347;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --text: #e8eaf0;
+    --text2: #8b90a7;
+    --fr: #3b82f6;
+    --en: #10b981;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 16px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header h1 span { color: var(--accent); }
+
+  .uid-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .uid-bar input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    width: 180px;
+    outline: none;
+  }
+  .uid-bar input:focus { border-color: var(--accent); }
+  .uid-bar button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .uid-bar button:hover { opacity: 0.85; }
+
+  .status-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #555;
+    flex-shrink: 0;
+  }
+  .status-dot.active { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 20px 16px 120px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+
+  /* Transcript feed */
+  #feed {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100px;
+  }
+
+  .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
+
+  .bubble-fr {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 6px;
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .bubble-fr .tag {
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(59,130,246,.2);
+    color: var(--fr);
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .bubble-en {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .bubble-en .tag {
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(16,185,129,.2);
+    color: var(--en);
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text2);
+    font-size: 14px;
+    padding: 40px 20px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+
+  /* Reply box */
+  .reply-section {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 14px 16px 20px;
+    z-index: 200;
+  }
+  .reply-inner {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .reply-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+  .reply-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  #reply-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    resize: none;
+    outline: none;
+    min-height: 44px;
+    max-height: 120px;
+    font-family: inherit;
+    line-height: 1.4;
+  }
+  #reply-input:focus { border-color: var(--accent); }
+  #reply-input::placeholder { color: var(--text2); }
+  #translate-btn {
+    background: var(--accent2);
+    color: #0f1117;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #translate-btn:hover { opacity: 0.85; }
+  #translate-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* French result display */
+  #french-result {
+    display: none;
+    margin-top: 12px;
+    background: linear-gradient(135deg, rgba(108,99,255,.12), rgba(0,212,170,.08));
+    border: 1px solid rgba(108,99,255,.3);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  #french-result .fr-say-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  #french-result .fr-text {
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.4;
+  }
+  #french-result .copy-btn {
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  #french-result .copy-btn:hover { color: var(--text); border-color: var(--text2); }
+
+  .clear-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .clear-btn:hover { color: var(--text); }
+
+  #toast {
+    position: fixed;
+    top: 70px; right: 16px;
+    background: var(--accent2);
+    color: #0f1117;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+    z-index: 999;
+    animation: fadeIn .2s ease;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Omi <span>Translator</span> 🇫🇷↔🇬🇧</h1>
+  <div class="uid-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <input type="text" id="uid-input" placeholder="Your Omi UID" />
+    <button onclick="startListening()">Listen</button>
+  </div>
+</header>
+
+<main>
+  <div class="section-label">Live Conversation — French → English</div>
+  <div id="feed">
+    <div class="empty-state" id="empty">
+      <div class="icon">🎙️</div>
+      Enter your Omi UID above and tap <strong>Listen</strong>.<br/>
+      French speech from your Omi device will appear here in English.
+    </div>
+  </div>
+  <button class="clear-btn" onclick="clearFeed()" style="align-self:flex-end;margin-top:12px">Clear feed</button>
+</main>
+
+<!-- Reply box fixed at bottom -->
+<div class="reply-section">
+  <div class="reply-inner">
+    <div class="reply-label">Your Reply (English → French)</div>
+    <div class="reply-row">
+      <textarea id="reply-input" placeholder="Type your reply in English…" rows="1"
+        oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+      <button id="translate-btn" onclick="translateReply()">Translate →</button>
+    </div>
+    <div id="french-result">
+      <div class="fr-say-label">📣 Say this in French:</div>
+      <div class="fr-text" id="fr-text"></div>
+      <button class="copy-btn" onclick="copyFrench()">📋 Copy</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let uid = '';
+let pollOffset = 0;
+let pollInterval = null;
+
+function startListening() {
+  uid = document.getElementById('uid-input').value.trim();
+  if (!uid) { showToast('Please enter your Omi UID'); return; }
+
+  // Clear existing
+  if (pollInterval) clearInterval(pollInterval);
+  pollOffset = 0;
+  document.getElementById('status-dot').classList.add('active');
+  showToast('Listening for French speech…');
+
+  // Poll every 2 seconds
+  pollInterval = setInterval(fetchTranslations, 2000);
+  fetchTranslations();
+}
+
+async function fetchTranslations() {
+  if (!uid) return;
+  try {
+    const res = await fetch(`/translations/${uid}?since=${pollOffset}`);
+    const data = await res.json();
+    if (data.entries && data.entries.length > 0) {
+      data.entries.forEach(addBubble);
+      pollOffset = data.total;
+    }
+  } catch (e) { console.error(e); }
+}
+
+function addBubble(entry) {
+  const feed = document.getElementById('feed');
+  const empty = document.getElementById('empty');
+  if (empty) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = 'bubble';
+  div.innerHTML = `
+    <div class="bubble-fr"><span class="tag">FR</span><span>${escHtml(entry.french)}</span></div>
+    <div class="bubble-en"><span class="tag">EN</span><span>${escHtml(entry.english)}</span></div>
+  `;
+  feed.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+async function translateReply() {
+  const input = document.getElementById('reply-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('translate-btn');
+  btn.disabled = true;
+  btn.textContent = '…';
+
+  try {
+    const res = await fetch('/translate/to-french', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    const frResult = document.getElementById('french-result');
+    document.getElementById('fr-text').textContent = data.french;
+    frResult.style.display = 'block';
+    frResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (e) {
+    showToast('Translation failed. Check server.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Translate →';
+  }
+}
+
+function copyFrench() {
+  const text = document.getElementById('fr-text').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied!'));
+}
+
+function clearFeed() {
+  if (!uid) return;
+  fetch(`/translations/${uid}`, { method: 'DELETE' });
+  document.getElementById('feed').innerHTML =
+    '<div class="empty-state" id="empty"><div class="icon">🎙️</div>Feed cleared. Keep talking!</div>';
+  pollOffset = 0;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    translateReply();
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
